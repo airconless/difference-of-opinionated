@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Module 40: TAAG-style interactive Branding studio + user & system boot/login/shutdown branding
-# (Limine, Plymouth, greetd) without modifying /usr/share/omarchy/.
+# Module 40: TAAG-style interactive Branding studio + user & system boot/login/startup/shutdown branding
+# (Limine, Plymouth, greetd, startup cover + pacman hook).
 
 set -euo pipefail
 # shellcheck source=../lib/common.sh
@@ -95,11 +95,14 @@ do_plan() {
   fi
 
   if [[ "$(cfg_bool '.branding.greetd')" == "true" && -d /usr/share/omarchy/default/splash ]]; then
-    if [[ -f /etc/greetd/config.toml ]] && grep -q "/usr/local/share/${brand_name}-splash/greeter" /etc/greetd/config.toml 2>/dev/null; then
-      log_ok "greetd already using '${brand_name}-splash'"
+    if [[ -f /etc/greetd/config.toml ]] &&
+       grep -q "/usr/local/share/${brand_name}-splash/greeter" /etc/greetd/config.toml 2>/dev/null &&
+       [[ -f "/etc/pacman.d/hooks/85-${brand_name}-branding.hook" ]] &&
+       cmp -s "/usr/local/share/${brand_name}-splash/ui/Logo.qml" /usr/share/omarchy/default/splash/ui/Logo.qml 2>/dev/null; then
+      log_ok "greetd & startup cover already using '${brand_name}-splash'"
     else
       plan_jq '.branding.greetd = true'
-      log_info "Queued greetd login splash -> '${brand_name}-splash'"
+      log_info "Queued greetd & startup cover splash -> '${brand_name}-splash'"
     fi
   fi
 }
@@ -182,12 +185,14 @@ do_apply() {
   if [[ "$DRY_RUN" == "true" ]]; then
     [[ "$do_limine" == "true" ]] && log_info "dry-run: update Limine ($bootloader_title / $os_name)"
     [[ "$do_plymouth" == "true" ]] && log_info "dry-run: install Plymouth theme '$brand_slug' + shutdown.png + omarchy-boot-rebuild"
-    [[ "$do_greetd" == "true" ]] && log_info "dry-run: install /usr/local/share/${brand_slug}-splash + update /etc/greetd/config.toml"
+    [[ "$do_greetd" == "true" ]] && log_info "dry-run: install /usr/local/share/${brand_slug}-splash, update /etc/greetd/config.toml, install Logo.qml + pacman hook 85-${brand_slug}-branding.hook"
     return 0
   fi
 
-  log_info "System-level branding requires sudo"
-  sudo -v
+  if ! sudo -n true 2>/dev/null; then
+    log_info "System-level branding requires sudo"
+    sudo -v
+  fi
 
   local need_boot_rebuild="false"
 
@@ -225,7 +230,8 @@ do_apply() {
 
   if [[ "$do_greetd" == "true" && -d /usr/share/omarchy/default/splash ]]; then
     local splash_dir="/usr/local/share/${brand_slug}-splash"
-    log_info "Installing greetd splash at $splash_dir"
+    local hook_file="/etc/pacman.d/hooks/85-${brand_slug}-branding.hook"
+    log_info "Installing greetd & startup cover splash at $splash_dir"
     sudo rm -rf "$splash_dir"
     sudo mkdir -p "$splash_dir"
     sudo cp -a /usr/share/omarchy/default/splash/greeter "$splash_dir/greeter"
@@ -238,7 +244,25 @@ do_apply() {
     if [[ -f /etc/greetd/config.toml ]]; then
       sudo sed -i "s|/usr/share/omarchy/default/splash/greeter|$splash_dir/greeter|g" /etc/greetd/config.toml
     fi
-    log_ok "greetd splash updated"
+    # Replace Omarchy's shared Logo.qml (used by startup-cover.qml and omarchy-splash)
+    # and keep it across omarchy package upgrades via a pacman PostTransaction hook
+    # ordered before 90-mkinitcpio-install / 90-omarchy-boot-splash.
+    sudo install -m 0644 "$tmp_dir/Logo.qml" /usr/share/omarchy/default/splash/ui/Logo.qml
+    sudo mkdir -p /etc/pacman.d/hooks
+    cat <<EOF | sudo tee "$hook_file" >/dev/null
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/share/omarchy/default/splash/ui/Logo.qml
+
+[Action]
+Description = Restoring ${brand_slug} splash logo...
+When = PostTransaction
+Exec = /usr/bin/install -m 0644 ${splash_dir}/ui/Logo.qml /usr/share/omarchy/default/splash/ui/Logo.qml
+EOF
+    sudo chmod 0644 "$hook_file"
+    log_ok "greetd, startup cover & pacman hook updated"
   fi
 
   if [[ "$need_boot_rebuild" == "true" ]] && command -v omarchy-boot-rebuild >/dev/null 2>&1; then

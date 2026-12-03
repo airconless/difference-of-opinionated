@@ -128,6 +128,7 @@ INSTALLED_PKGS_FILE="$(mktemp --suffix=.pkgs)"
 export INSTALLED_PKGS_FILE
 APPLIED="false"
 HYPR_REVERTED="false"
+SUDO_KEEPALIVE_PID=""
 
 _revert_hypr_preview() {
   if [[ "$HYPR_REVERTED" == "true" ]]; then
@@ -144,10 +145,46 @@ _revert_hypr_preview() {
 }
 
 _cleanup() {
+  if [[ -n "${SUDO_KEEPALIVE_PID:-}" ]]; then
+    kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
+  fi
   if [[ "$APPLIED" != "true" ]]; then
     _revert_hypr_preview || true
   fi
   rm -f "$PLAN_FILE" "$INSTALLED_PKGS_FILE"
+}
+
+_plan_needs_sudo() {
+  jq -e '
+    (.apps.install | length) > 0
+    or (.apps.aur | length) > 0
+    or (.apps.curated | length) > 0
+    or (.apps.scripts | length) > 0
+    or (.clean.pkgs | length) > 0
+    or (.branding.limine == true)
+    or (.branding.plymouth == true)
+    or (.branding.greetd == true)
+  ' "$PLAN_FILE" >/dev/null 2>&1
+}
+
+_start_sudo_keepalive() {
+  if ! sudo -n true 2>/dev/null; then
+    log_info "This run needs sudo — enter your password once to run unattended"
+    sudo -v
+    _rail
+  fi
+  (
+    sleep_pid=""
+    trap '[[ -n "$sleep_pid" ]] && kill "$sleep_pid" 2>/dev/null; exit 0' INT TERM
+    while kill -0 "$$" 2>/dev/null; do
+      sudo -n true 2>/dev/null || exit 0
+      sleep 50 &
+      sleep_pid=$!
+      wait "$sleep_pid" 2>/dev/null || exit 0
+      sleep_pid=""
+    done
+  ) &
+  SUDO_KEEPALIVE_PID=$!
 }
 
 _on_signal() {
@@ -338,6 +375,10 @@ if [[ "$ASSUME_YES" != "true" ]]; then
 fi
 
 # Phase 4: Execute in safe order (install & switch defaults BEFORE removing old apps)
+if _plan_needs_sudo; then
+  _start_sudo_keepalive
+fi
+
 APPLIED="true"
 APPLY_ORDER=(
   "15-apps.sh"

@@ -138,7 +138,7 @@ TARGETS = [
     ("about",       "about.txt",               "Omarchy About window"),
     ("limine",      "Limine bootloader",       "bootloader title & OS entry (requires sudo)"),
     ("plymouth",    "Plymouth boot & shutdown","LUKS unlock & shutdown screen (requires sudo)"),
-    ("greetd",      "greetd login screen",     "login screen logo (requires sudo)"),
+    ("greetd",      "greetd & startup cover",  "login screen, startup cover & pacman hook (requires sudo)"),
 ]
 
 

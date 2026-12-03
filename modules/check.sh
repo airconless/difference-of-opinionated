@@ -152,10 +152,12 @@ if [[ "$(cfg_bool '.branding.plymouth')" == "true" && -f /etc/plymouth/plymouthd
 fi
 
 if [[ "$(cfg_bool '.branding.greetd')" == "true" && -f /etc/greetd/config.toml ]]; then
-  if grep -q "/usr/local/share/${brand_name}-splash/greeter" /etc/greetd/config.toml 2>/dev/null; then
-    _record "branding" "ok" "greetd splash: ${brand_name}-splash"
+  if grep -q "/usr/local/share/${brand_name}-splash/greeter" /etc/greetd/config.toml 2>/dev/null &&
+     [[ -f "/etc/pacman.d/hooks/85-${brand_name}-branding.hook" ]] &&
+     cmp -s "/usr/local/share/${brand_name}-splash/ui/Logo.qml" /usr/share/omarchy/default/splash/ui/Logo.qml 2>/dev/null; then
+    _record "branding" "ok" "greetd & startup cover: ${brand_name}-splash (+ pacman hook)"
   else
-    _record "branding" "warn" "greetd still using stock Omarchy splash"
+    _record "branding" "warn" "greetd / startup cover splash out of sync"
     drift=$((drift + 1))
   fi
 fi
