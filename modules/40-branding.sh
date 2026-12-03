@@ -155,9 +155,10 @@ do_apply() {
     return 0
   fi
 
-  local tmp_dir accent art_file
-  tmp_dir="$(mktemp -d)"
-  trap 'rm -rf "$tmp_dir"' EXIT
+  local accent art_file
+  _BRANDING_TMP_DIR="$(mktemp -d)"
+  trap 'rm -rf "${_BRANDING_TMP_DIR:-}"' EXIT
+  local tmp_dir="$_BRANDING_TMP_DIR"
 
   if [[ -n "$custom_art" ]]; then
     printf '%s\n' "$custom_art" > "$tmp_dir/art.txt"

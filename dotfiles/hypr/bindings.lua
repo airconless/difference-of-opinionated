@@ -51,3 +51,12 @@ if o.dictation_installed and o.dictation_installed() then
   o.rebind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
   o.bind_hold("F9", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop")
 end
+
+
+-- BEGIN difference-of-opinionated
+-- Swap Super+Space (Apps) and Super+Alt+Space (Omarchy menu) + 3-finger swipe down
+o.rebind("SUPER + SPACE", "Apps", { ipc = "omarchy.dock.apps" })
+o.rebind("SUPER + ALT + SPACE", "Omarchy menu", { menu = "root" })
+hl.gesture({ fingers = 3, direction = "down", action = "unset" })
+hl.gesture({ fingers = 3, direction = "down", action = function() hl.exec_cmd("omarchy-shell omarchy.dock apps") end })
+-- END difference-of-opinionated

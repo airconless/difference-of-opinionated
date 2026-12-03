@@ -171,3 +171,12 @@ hl.on("window.open", recount_console)
 hl.on("window.destroy", recount_console)
 hl.on("window.move_to_workspace", recount_console)
 hl.on("window.update_rules", recount_console)
+
+
+-- BEGIN difference-of-opinionated
+hl.config({
+  decoration = {
+    inactive_opacity = 0.98,
+  },
+})
+-- END difference-of-opinionated

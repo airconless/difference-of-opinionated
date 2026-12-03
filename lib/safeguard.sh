@@ -73,6 +73,59 @@ run_safeguards() {
     fi
   fi
 
+  # 3. Reverse-dependency safeguard: never queue a package required by an installed package we're keeping
+  local queued_pkgs=()
+  mapfile -t queued_pkgs < <(jq -r '.clean.pkgs[]' "$PLAN_FILE")
+  if (( ${#queued_pkgs[@]} > 0 )) && command -v pacman >/dev/null 2>&1; then
+    declare -A drop_set=()
+    local qp
+    for qp in "${queued_pkgs[@]}"; do
+      drop_set[$qp]=1
+    done
+
+    declare -A req_by=()
+    local cur_name="" line val
+    while IFS= read -r line; do
+      case "$line" in
+        Name\ *)
+          cur_name="${line#*: }"
+          ;;
+        Required\ By\ *)
+          val="${line#*: }"
+          [[ "$val" != "None" ]] && req_by[$cur_name]="$val"
+          ;;
+      esac
+    done < <(LC_ALL=C pacman -Qi "${queued_pkgs[@]}" 2>/dev/null || true)
+
+    # Fixed-point pass: if keeping a package means another queued package is now required, keep that too
+    local changed="true" blocked_pkgs=()
+    while [[ "$changed" == "true" ]]; do
+      changed="false"
+      for qp in "${queued_pkgs[@]}"; do
+        [[ -n "${drop_set[$qp]:-}" ]] || continue
+        local blockers=() r
+        for r in ${req_by[$qp]:-}; do
+          if [[ -z "${drop_set[$r]:-}" ]]; then
+            blockers+=("$r")
+          fi
+        done
+        if (( ${#blockers[@]} > 0 )); then
+          unset 'drop_set[$qp]'
+          blocked_pkgs+=("$qp")
+          log_warn "Keeping '$qp' — required by installed package(s): ${blockers[*]}"
+          issues=$((issues + 1))
+          changed="true"
+        fi
+      done
+    done
+
+    if (( ${#blocked_pkgs[@]} > 0 )); then
+      local blocked_j
+      blocked_j="$(printf '%s\n' "${blocked_pkgs[@]}" | jq -R 'select(length > 0)' | jq -s .)"
+      plan_jq --argjson b "$blocked_j" '.clean.pkgs |= map(select(. as $x | ($b | index($x)) == null))'
+    fi
+  fi
+
   if (( issues == 0 )); then
     log_ok "All safeguard checks passed"
   fi

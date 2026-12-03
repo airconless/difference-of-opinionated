@@ -277,7 +277,15 @@ do_apply() {
 
   if (( ${#pkgs_to_drop[@]} > 0 )); then
     log_info "Dropping packages: ${pkgs_to_drop[*]}"
-    run_cmd omarchy pkg drop "${pkgs_to_drop[@]}"
+    if ! run_cmd omarchy pkg drop "${pkgs_to_drop[@]}"; then
+      log_warn "Batch package removal failed — retrying individually so remaining packages still apply"
+      local p
+      for p in "${pkgs_to_drop[@]}"; do
+        if ! run_cmd omarchy pkg drop "$p"; then
+          log_warn "Skipped '$p' (could not be removed due to dependencies)"
+        fi
+      done
+    fi
   fi
 
   local app tui
