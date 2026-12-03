@@ -1,0 +1,448 @@
+# Single source of truth for your Omarchy rice setup.
+# Edit this file, commit, and run ./setup.sh on any Omarchy machine.
+
+[meta]
+title = "Difference of Opinionated"
+name = "chaz"
+bootloader_title = "chaz"
+os_name = "chaz"
+
+[defaults]
+browser = "chromium"
+terminal = "ghostty"
+editor = "nvim"
+
+[keybindings]
+# Popular Omarchy keybinding presets (preselected in Defaults -> Keybindings)
+presets = [
+  "swap_space_launcher",
+]
+
+[clean]
+# Interactive removal picker (inspired by omarchy-cleaner).
+# Nothing is ever auto-removed — these lists only control what starts
+# PRESELECTED in the checklist if currently installed on the machine.
+
+preselect_packages = [
+  "aether",
+  "cliamp",
+  "libreoffice-fresh",
+  "pinta",
+  "hype",
+  "signed",
+  "fantasi",
+  "flowtunes",
+  "tmux",
+  "foot",
+  "alacritty",
+]
+
+# Additional packages to offer in the cleaner if installed (not preselected unless also listed above)
+extra_packages = [
+  # "signal-desktop",
+  # "spotify",
+]
+
+# Web apps (by .desktop name) to preselect if installed.
+# Note: Google Maps is intentionally kept unselected.
+preselect_webapps = [
+  "Basecamp",
+  "ChatGPT",
+  "Discord",
+  "HEY",
+  "Netflix",
+  "Spotify",
+  "WhatsApp",
+  "X",
+  "YouTube",
+  "Zoom",
+  "Google Contacts",
+  "Google Messages",
+  "Google Photos",
+  "Amap",
+  "Bilibili",
+  "DeepSeek",
+  "Qwen",
+  "Weibo",
+]
+
+# Standalone .desktop launchers in ~/.local/share/applications/ to preselect if present
+preselect_launchers = [
+  "Game Vibes",
+]
+
+preselect_tuis = []
+
+[apps]
+# Recommended apps catalog shown in the interactive "Install apps" picker.
+# default = true  -> preselected if not already installed
+# default = false -> shown as an optional item (unselected)
+# method: "curated" (`omarchy install ...`), "repo" (`omarchy pkg add`), "aur" (`omarchy pkg aur add`)
+
+[[apps.catalog]]
+name = "Ghostty"
+desc = "fast GPU-accelerated terminal (sets as default)"
+method = "curated"
+target = "terminal ghostty"
+check = "pkg:ghostty"
+default = true
+
+[[apps.catalog]]
+name = "T3 Code"
+desc = "agentic coding IDE (synced with Omarchy theme)"
+method = "curated"
+target = "ai t3 code --no-launch"
+check = "desktop:com.t3tools.T3Code.desktop"
+default = false
+
+[[apps.catalog]]
+name = "Rex"
+desc = "terminal multiplexer & server by Superlogical"
+method = "script"
+target = "curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh"
+check = "cmd:rex"
+default = false
+
+[[apps.catalog]]
+name = "Zed"
+desc = "high-performance code editor (synced with Omarchy theme)"
+method = "curated"
+target = "editor zed"
+check = "pkg:zed"
+default = false
+
+[[apps.catalog]]
+name = "Brave"
+desc = "privacy-focused Chromium web browser"
+method = "curated"
+target = "browser brave"
+check = "pkg:brave-bin"
+default = false
+
+[[apps.catalog]]
+name = "Pi Coding Agent"
+desc = "Pi terminal coding agent"
+method = "curated"
+target = "ai cli pi"
+check = "cmd:pi"
+default = false
+
+[[apps.catalog]]
+name = "OpenCode"
+desc = "OpenCode terminal coding agent"
+method = "curated"
+target = "ai cli opencode"
+check = "cmd:opencode"
+default = false
+
+[[apps.catalog]]
+name = "Tailscale"
+desc = "mesh VPN service & admin web app"
+method = "curated"
+target = "service tailscale"
+check = "pkg:tailscale"
+default = true
+
+[[apps.catalog]]
+name = "Bun"
+desc = "fast JavaScript & TypeScript runtime"
+method = "curated"
+target = "dev-env bun"
+check = "cmd:bun"
+default = false
+
+[[apps.catalog]]
+name = "Rust"
+desc = "Rust toolchain (rustc, cargo)"
+method = "curated"
+target = "dev-env rust"
+check = "cmd:rustc"
+default = true
+
+[[apps.catalog]]
+name = "GitHub CLI"
+desc = "gh CLI for PRs, issues, and repos"
+method = "repo"
+target = "github-cli"
+check = "pkg:github-cli"
+default = true
+
+[[apps.catalog]]
+name = "Discord"
+desc = "Discord desktop client"
+method = "repo"
+target = "discord"
+check = "pkg:discord"
+default = false
+
+[[apps.catalog]]
+name = "OBS Studio"
+desc = "streaming & screen recording"
+method = "repo"
+target = "obs-studio"
+check = "pkg:obs-studio"
+default = true
+
+[[apps.catalog]]
+name = "Blender"
+desc = "3D modeling & animation suite"
+method = "repo"
+target = "blender"
+check = "pkg:blender"
+default = true
+
+[[apps.catalog]]
+name = "FreeCAD"
+desc = "parametric 3D CAD modeler"
+method = "repo"
+target = "freecad"
+check = "pkg:freecad"
+default = false
+
+[[apps.catalog]]
+name = "OrcaSlicer"
+desc = "3D printing slicer (AUR)"
+method = "aur"
+target = "orca-slicer-bin"
+check = "pkg:orca-slicer-bin"
+default = false
+
+[[apps.catalog]]
+name = "scrcpy"
+desc = "Android screen mirroring over USB/Wi-Fi"
+method = "repo"
+target = "scrcpy"
+check = "pkg:scrcpy"
+default = false
+
+[[apps.catalog]]
+name = "rclone"
+desc = "cloud storage sync CLI"
+method = "repo"
+target = "rclone"
+check = "pkg:rclone"
+default = true
+
+[[apps.catalog]]
+name = "Strata"
+desc = "fast, keyboard-first file manager"
+method = "repo"
+target = "strata"
+check = "pkg:strata"
+default = false
+
+[[apps.catalog]]
+name = "Flea"
+desc = "fast, keyboard-first file manager for Omarchy"
+method = "repo"
+target = "flea"
+check = "pkg:flea"
+default = false
+
+# --- Storytold / ArtCraft creative & office suite (prebuilt AUR binaries) ---
+
+[[apps.catalog]]
+name = "PhotoCraft"
+desc = "layer-based photo editor (Photoshop alternative)"
+method = "aur"
+target = "photocraft-bin"
+check = "pkg:photocraft-bin"
+default = true
+
+[[apps.catalog]]
+name = "PDFCraft"
+desc = "native PDF workbench & editor (Acrobat alternative)"
+method = "aur"
+target = "pdfcraft-bin"
+check = "pkg:pdfcraft-bin"
+default = false
+
+[[apps.catalog]]
+name = "SolidCraft"
+desc = "parametric 3D CAD (Fusion alternative)"
+method = "aur"
+target = "solidcraft-bin"
+check = "pkg:solidcraft-bin"
+default = true
+
+[[apps.catalog]]
+name = "VectorCraft"
+desc = "vector illustration & graphics editor (Illustrator alternative)"
+method = "aur"
+target = "vectorcraft-bin"
+check = "pkg:vectorcraft-bin"
+default = true
+
+[[apps.catalog]]
+name = "FilmCraft"
+desc = "video, color & sound editor (Premiere Pro alternative)"
+method = "aur"
+target = "filmcraft-bin"
+check = "pkg:filmcraft-bin"
+default = true
+
+[[apps.catalog]]
+name = "LightCraft"
+desc = "photo library & RAW developer (Lightroom alternative)"
+method = "aur"
+target = "lightcraft-bin"
+check = "pkg:lightcraft-bin"
+default = true
+
+[[apps.catalog]]
+name = "EffectCraft"
+desc = "motion graphics & VFX compositor (After Effects alternative)"
+method = "aur"
+target = "effectcraft-bin"
+check = "pkg:effectcraft-bin"
+default = true
+
+[[apps.catalog]]
+name = "DesignCraft"
+desc = "page layout & desktop publishing (InDesign alternative)"
+method = "aur"
+target = "designcraft-bin"
+check = "pkg:designcraft-bin"
+default = false
+
+[[apps.catalog]]
+name = "FigCraft"
+desc = "UI design & prototyping (Figma alternative)"
+method = "aur"
+target = "figcraft-bin"
+check = "pkg:figcraft-bin"
+default = false
+
+[[apps.catalog]]
+name = "CADCraft"
+desc = "2D/3D CAD & technical drafting (AutoCAD alternative)"
+method = "aur"
+target = "cadcraft-bin"
+check = "pkg:cadcraft-bin"
+default = true
+
+[[apps.catalog]]
+name = "AniCraft"
+desc = "2D animation studio (Animate alternative)"
+method = "aur"
+target = "anicraft-bin"
+check = "pkg:anicraft-bin"
+default = false
+
+[[apps.catalog]]
+name = "SoundCraft"
+desc = "digital audio workstation (Pro Tools alternative)"
+method = "aur"
+target = "soundcraft-bin"
+check = "pkg:soundcraft-bin"
+default = true
+
+[[apps.catalog]]
+name = "WordCraft"
+desc = "native word processor (Word alternative)"
+method = "aur"
+target = "wordcraft-bin"
+check = "pkg:wordcraft-bin"
+default = true
+
+[[apps.catalog]]
+name = "DeckCraft"
+desc = "native presentation app (PowerPoint alternative)"
+method = "aur"
+target = "deckcraft-bin"
+check = "pkg:deckcraft-bin"
+default = true
+
+[[apps.catalog]]
+name = "GridCraft"
+desc = "native spreadsheet app (Excel alternative)"
+method = "aur"
+target = "gridcraft-bin"
+check = "pkg:gridcraft-bin"
+default = true
+
+[[apps.catalog]]
+name = "MailCraft"
+desc = "native mail, calendar, contacts & tasks (Outlook alternative)"
+method = "aur"
+target = "mailcraft-bin"
+check = "pkg:mailcraft-bin"
+default = false
+
+[[apps.catalog]]
+name = "TextureCraft"
+desc = "PBR texture painting on 3D meshes (Substance Painter alternative)"
+method = "aur"
+target = "texturecraft-bin"
+check = "pkg:texturecraft-bin"
+default = false
+
+[[apps.catalog]]
+name = "MaterialCraft"
+desc = "procedural PBR material node graphs (Substance Designer alternative)"
+method = "aur"
+target = "materialcraft-bin"
+check = "pkg:materialcraft-bin"
+default = false
+
+[[apps.catalog]]
+name = "FieldCraft"
+desc = "finite-element / CAE modeler (Abaqus alternative)"
+method = "aur"
+target = "fieldcraft-bin"
+check = "pkg:fieldcraft-bin"
+default = false
+
+# --- Omarchy shell plugins (from plugins.omarchy.org) ---
+
+[[apps.catalog]]
+name = "Hyprmoncfg"
+desc = "multi-monitor layout & profile switcher plugin (crmne.hyprmoncfg)"
+method = "plugin"
+target = "https://github.com/crmne/omarchy-hyprmoncfg"
+check = "plugin:crmne.hyprmoncfg"
+default = false
+
+[[apps.catalog]]
+name = "Home Assistant"
+desc = "control Home Assistant devices from the Omarchy bar (hass)"
+method = "plugin"
+target = "https://github.com/konradk/hass"
+check = "plugin:hass"
+default = false
+
+[[apps.catalog]]
+name = "Calendar"
+desc = "calendar widget for the Omarchy bar (tmn73.calendar)"
+method = "plugin"
+target = "https://github.com/tmn73/omarchy-calendar"
+check = "plugin:tmn73.calendar"
+default = false
+
+[branding]
+# Default ASCII font (matches filename in branding/fonts/ without .flf, or "current")
+font = "Delta Corps Priest 1"
+# Shading style: "5-band" | "horizontal" | "vertical" | "solid"
+style = "5-band"
+# Color palette: "theme" | "viteplus" | "emerald" | "tokyonight" | "rosepine" | "amber" | "crimson" | "mono" | "#rrggbb"
+palette = "theme"
+
+# User-level branding (~/.config/omarchy/branding/)
+about = true
+screensaver = true
+
+# System-level branding (requires sudo + boot image rebuild)
+limine = true
+plymouth = true
+greetd = true
+
+# Accent color for Plymouth's static PNG logo (auto-reads /var/lib/omarchy/login/colors if empty)
+plymouth_accent = ""
+
+[dotfiles]
+# Paths relative to ./dotfiles/ that get symlinked into ~/.config/
+links = [
+  "hypr/input.lua",
+  "hypr/looknfeel.lua",
+  "hypr/bindings.lua",
+]
