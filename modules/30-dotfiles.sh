@@ -53,11 +53,23 @@ do_apply() {
   if (( tweak_count > 0 )); then
     log_info "Writing $tweak_count tweak(s) into fenced Lua blocks"
     run_cmd python3 "$REPO_DIR/lib/write-hypr-tweaks.py" "$REPO_DIR" "$tweaks_json"
+    # On a fresh clone, dotfiles/hypr/*.lua may have just been created above; ensure they get linked
+    local cfg_rel
+    while IFS= read -r cfg_rel; do
+      [[ -n "$cfg_rel" && -e "$REPO_DIR/dotfiles/$cfg_rel" ]] || continue
+      if [[ ! -L "$HOME/.config/$cfg_rel" || "$(readlink -f "$HOME/.config/$cfg_rel")" != "$(readlink -f "$REPO_DIR/dotfiles/$cfg_rel")" ]]; then
+        links+=("$cfg_rel")
+      fi
+    done < <(cfg_list '.dotfiles.links')
   fi
 
   local hypr_touched="false" rel
+  local -A seen_links=()
   (( tweak_count > 0 )) && hypr_touched="true"
   for rel in "${links[@]}"; do
+    [[ -n "$rel" && -z "${seen_links[$rel]:-}" ]] || continue
+    seen_links["$rel"]=1
+    [[ -e "$REPO_DIR/dotfiles/$rel" ]] || continue
     link_config "$REPO_DIR/dotfiles/$rel" "$HOME/.config/$rel"
     if [[ "$rel" == hypr/* ]]; then
       hypr_touched="true"
