@@ -28,6 +28,7 @@ do_plan() {
   for rel in "${links[@]}"; do
     src="$REPO_DIR/dotfiles/$rel"
     dest="$HOME/.config/$rel"
+    [[ -e "$src" ]] || continue
     if [[ -L "$dest" && "$(readlink -f "$dest")" == "$(readlink -f "$src")" ]]; then
       log_ok "~/.config/$rel already linked"
     else

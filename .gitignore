@@ -1,4 +1,11 @@
 __pycache__/
 *.pyc
 *.bak.*
+
+# Local branding art & previews (generated per-machine)
+branding/about.txt
+branding/screensaver.txt
 branding/preview-logo.png
+
+# Local dotfiles (per-machine overrides)
+dotfiles/
