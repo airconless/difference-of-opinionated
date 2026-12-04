@@ -16,6 +16,12 @@ Omarchy setup CLI to debloat and opinionate it to your own.
 curl -fsSL https://raw.githubusercontent.com/airconless/difference-of-opinionated/main/install.sh | bash
 ```
 
+Then run it anytime with:
+
+```bash
+opinionate
+```
+
 Or if you already cloned the repo:
 
 ```bash

@@ -11,7 +11,7 @@
 
 set -euo pipefail
 
-REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 export REPO_DIR
 export CONFIG_FILE="$REPO_DIR/rice.toml"
 export DRY_RUN="false"
@@ -31,7 +31,7 @@ usage() {
 Difference of Opinionated — Omarchy setup CLI
 
 Usage:
-  ./setup.sh [command] [options]
+  opinionate [command] [options]
 
 Commands:
   (none)       Interactive setup wizard (default)
