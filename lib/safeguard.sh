@@ -73,6 +73,18 @@ run_safeguards() {
     fi
   fi
 
+  # 2b. alsa-tools safeguard: keep if local systemd/udev/modprobe audio quirks reference it
+  if jq -e '.clean.pkgs | index("alsa-tools") != null' "$PLAN_FILE" >/dev/null; then
+    if [[ -f /lib/firmware/hda-jack-retask.fw ]] ||
+       grep -rqE "hda-verb|hdajackretask|hdsploader|envy24control" /etc/systemd /etc/udev /etc/modprobe.d 2>/dev/null; then
+      log_warn "Keeping 'alsa-tools' — referenced by local audio quirks/config"
+      plan_jq '.clean.pkgs |= map(select(. != "alsa-tools"))'
+      issues=$((issues + 1))
+    else
+      log_ok "Safe to remove 'alsa-tools' (no local audio quirks reference it)"
+    fi
+  fi
+
   # 3. Reverse-dependency safeguard: never queue a package required by an installed package we're keeping
   local queued_pkgs=()
   mapfile -t queued_pkgs < <(jq -r '.clean.pkgs[]' "$PLAN_FILE")

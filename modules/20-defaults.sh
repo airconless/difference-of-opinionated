@@ -93,7 +93,7 @@ do_apply() {
         log_info "Setting default file manager -> $v"
         case "$v" in
           flea)   run_cmd flea --default ;;
-          strata) run_cmd xdg-mime default strata.desktop inode/directory ;;
+          strata) run_cmd xdg-mime default io.github.lgse.Strata.desktop inode/directory ;;
           folio)  run_cmd xdg-mime default folio.desktop inode/directory ;;
         esac
         ;;

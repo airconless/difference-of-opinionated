@@ -2,6 +2,7 @@
 # Edit this file, commit, and run ./setup.sh on any Omarchy machine.
 
 [meta]
+customized = false
 title = "Difference of Opinionated"
 name = "chaz"
 bootloader_title = "chaz"
@@ -11,11 +12,13 @@ os_name = "chaz"
 browser = "chromium"
 terminal = "ghostty"
 editor = "nvim"
+files = "strata"
 
 [keybindings]
 # Popular Omarchy keybinding presets (preselected in Defaults -> Keybindings)
 presets = [
   "swap_space_launcher",
+  "super_arrows_workspaces",
 ]
 
 [clean]
@@ -24,16 +27,16 @@ presets = [
 # PRESELECTED in the checklist if currently installed on the machine.
 
 preselect_packages = [
-  "aether",
   "cliamp",
   "libreoffice-fresh",
   "pinta",
+  "papers",
+  "alsa-tools",
   "hype",
   "signed",
   "fantasi",
   "flowtunes",
   "tmux",
-  "foot",
   "alacritty",
 ]
 
@@ -93,7 +96,7 @@ desc = "agentic coding IDE (synced with Omarchy theme)"
 method = "curated"
 target = "ai t3 code --no-launch"
 check = "desktop:com.t3tools.T3Code.desktop"
-default = false
+default = true
 
 [[apps.catalog]]
 name = "Rex"
@@ -109,7 +112,7 @@ desc = "high-performance code editor (synced with Omarchy theme)"
 method = "curated"
 target = "editor zed"
 check = "pkg:zed"
-default = false
+default = true
 
 [[apps.catalog]]
 name = "Brave"
@@ -117,7 +120,7 @@ desc = "privacy-focused Chromium web browser"
 method = "curated"
 target = "browser brave"
 check = "pkg:brave-bin"
-default = false
+default = true
 
 [[apps.catalog]]
 name = "Pi Coding Agent"
@@ -125,7 +128,7 @@ desc = "Pi terminal coding agent"
 method = "curated"
 target = "ai cli pi"
 check = "cmd:pi"
-default = false
+default = true
 
 [[apps.catalog]]
 name = "OpenCode"
@@ -133,7 +136,7 @@ desc = "OpenCode terminal coding agent"
 method = "curated"
 target = "ai cli opencode"
 check = "cmd:opencode"
-default = false
+default = true
 
 [[apps.catalog]]
 name = "Tailscale"
@@ -149,7 +152,7 @@ desc = "fast JavaScript & TypeScript runtime"
 method = "curated"
 target = "dev-env bun"
 check = "cmd:bun"
-default = false
+default = true
 
 [[apps.catalog]]
 name = "Rust"
@@ -173,7 +176,7 @@ desc = "Discord desktop client"
 method = "repo"
 target = "discord"
 check = "pkg:discord"
-default = false
+default = true
 
 [[apps.catalog]]
 name = "OBS Studio"
@@ -197,7 +200,7 @@ desc = "parametric 3D CAD modeler"
 method = "repo"
 target = "freecad"
 check = "pkg:freecad"
-default = false
+default = true
 
 [[apps.catalog]]
 name = "OrcaSlicer"
@@ -205,7 +208,7 @@ desc = "3D printing slicer (AUR)"
 method = "aur"
 target = "orca-slicer-bin"
 check = "pkg:orca-slicer-bin"
-default = false
+default = true
 
 [[apps.catalog]]
 name = "scrcpy"
@@ -213,7 +216,7 @@ desc = "Android screen mirroring over USB/Wi-Fi"
 method = "repo"
 target = "scrcpy"
 check = "pkg:scrcpy"
-default = false
+default = true
 
 [[apps.catalog]]
 name = "rclone"
@@ -229,7 +232,7 @@ desc = "fast, keyboard-first file manager"
 method = "repo"
 target = "strata"
 check = "pkg:strata"
-default = false
+default = true
 
 [[apps.catalog]]
 name = "Flea"
@@ -255,7 +258,7 @@ desc = "native PDF workbench & editor (Acrobat alternative)"
 method = "aur"
 target = "pdfcraft-bin"
 check = "pkg:pdfcraft-bin"
-default = false
+default = true
 
 [[apps.catalog]]
 name = "SolidCraft"

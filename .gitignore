@@ -6,6 +6,4 @@ __pycache__/
 branding/about.txt
 branding/screensaver.txt
 branding/preview-logo.png
-
-# Local dotfiles (per-machine overrides)
-dotfiles/
+plan.md
