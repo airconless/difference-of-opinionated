@@ -10,12 +10,23 @@ log_header "Capture Live Settings -> $(basename "$CONFIG_FILE")"
 browser="$(omarchy default browser 2>/dev/null || true)"
 terminal="$(omarchy default terminal 2>/dev/null || true)"
 editor="$(omarchy default editor 2>/dev/null || true)"
+[[ "${editor,,}" == "zeditor" ]] && editor="zed"
+cur_fm_desktop="$(xdg-mime query default inode/directory 2>/dev/null || true)"
+case "${cur_fm_desktop,,}" in
+  *strata*)   files="strata" ;;
+  *nautilus*) files="nautilus" ;;
+  *flea*)     files="flea" ;;
+  *)          files="folio" ;;
+esac
+dock="$(omarchy dock visibility 2>/dev/null || true)"
 theme="$(omarchy theme current 2>/dev/null || true)"
 font="$(omarchy font current 2>/dev/null || true)"
 
 log_info "browser  = $browser"
 log_info "terminal = $terminal"
 log_info "editor   = $editor"
+log_info "files    = $files"
+log_info "dock     = $dock"
 log_info "theme    = $theme"
 log_info "font     = $font"
 
@@ -24,7 +35,7 @@ if [[ "$DRY_RUN" == "true" ]]; then
   exit 0
 fi
 
-python3 - "$CONFIG_FILE" "$browser" "$terminal" "$editor" "$theme" "$font" <<'PY'
+python3 - "$CONFIG_FILE" "$browser" "$terminal" "$editor" "$files" "$dock" "$theme" "$font" <<'PY'
 import re, sys
 from pathlib import Path
 
@@ -33,8 +44,10 @@ updates = {
     "browser": sys.argv[2],
     "terminal": sys.argv[3],
     "editor": sys.argv[4],
-    "theme": sys.argv[5],
-    "font": sys.argv[6],
+    "files": sys.argv[5],
+    "dock": sys.argv[6],
+    "theme": sys.argv[7],
+    "font": sys.argv[8],
 }
 
 text = path.read_text(encoding="utf-8")

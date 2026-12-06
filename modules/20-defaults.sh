@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Module 20: Tabbed interactive Defaults & Keybindings (Terminal, Browser, Editor, Files, Keybindings).
+# Module 20: Tabbed interactive Defaults & Keybindings (Terminal, Browser, Editor, Files, Dock, Keybindings).
 
 set -euo pipefail
 # shellcheck source=../lib/common.sh
@@ -54,15 +54,47 @@ do_plan() {
   local cur_fm_desktop cur_fm
   cur_fm_desktop="$(xdg-mime query default inode/directory 2>/dev/null || true)"
   case "${cur_fm_desktop,,}" in
-    *strata*) cur_fm="strata" ;;
-    *flea*)   cur_fm="flea" ;;
-    *)        cur_fm="folio" ;;
+    *strata*)   cur_fm="strata" ;;
+    *nautilus*) cur_fm="nautilus" ;;
+    *flea*)     cur_fm="flea" ;;
+    *)          cur_fm="folio" ;;
   esac
+
+  local cur_editor
+  cur_editor="$(omarchy default editor 2>/dev/null || true)"
+  [[ "${cur_editor,,}" == "zeditor" ]] && cur_editor="zed"
 
   queue_if_diff browser  "$(omarchy default browser 2>/dev/null || true)"  "$(cfg_get '.defaults.browser')"
   queue_if_diff terminal "$(omarchy default terminal 2>/dev/null || true)" "$(cfg_get '.defaults.terminal')"
-  queue_if_diff editor   "$(omarchy default editor 2>/dev/null || true)"   "$(cfg_get '.defaults.editor')"
-  queue_if_diff files    "$cur_fm"                                         "$(cfg_get '.defaults.files')"
+  queue_if_diff editor   "$cur_editor"                                     "$(cfg_get '.defaults.editor')"
+
+  local desired_fm
+  desired_fm="$(cfg_get '.defaults.files')"
+  if [[ -n "$desired_fm" ]]; then
+    local fm_shim="$HOME/.local/bin/folio"
+    local fm_synced="true"
+    if [[ "${cur_fm,,}" != "${desired_fm,,}" ]]; then
+      fm_synced="false"
+    elif [[ "${desired_fm,,}" != "folio" ]]; then
+      if [[ ! -x "$fm_shim" ]] || ! grep -q "exec ${desired_fm,,} " "$fm_shim" 2>/dev/null; then
+        fm_synced="false"
+      fi
+    elif [[ -f "$fm_shim" ]]; then
+      fm_synced="false"
+    fi
+    if [[ "$fm_synced" == "true" ]]; then
+      log_ok "files already '$cur_fm'"
+    else
+      plan_jq --arg v "$desired_fm" '.defaults.files = $v'
+      if [[ "${cur_fm,,}" == "${desired_fm,,}" ]]; then
+        log_info "Queued files: $desired_fm (update folio shim / D-Bus service)"
+      else
+        log_info "Queued files: $cur_fm -> $desired_fm"
+      fi
+    fi
+  fi
+
+  queue_if_diff dock     "$(omarchy dock visibility 2>/dev/null || true)"  "$(cfg_get '.defaults.dock')"
   queue_if_diff theme    "$(omarchy theme current 2>/dev/null || true)"    "$(cfg_get '.defaults.theme')"
   queue_if_diff font     "$(omarchy font current 2>/dev/null || true)"     "$(cfg_get '.defaults.font')"
 
@@ -72,6 +104,95 @@ do_plan() {
     plan_jq --argjson kb "$kb_j" '.keybindings += $kb'
     log_info "Queued ${#saved_kb[@]} keybinding preset(s)"
   fi
+}
+
+_backup_filemanager1_service() {
+  local svc="$HOME/.local/share/dbus-1/services/org.freedesktop.FileManager1.service"
+  [[ -f "$svc" ]] || return 0
+  local bak="${svc}.bak"
+  [[ -f "$bak" ]] && bak="${svc}.bak.$(date +%s)"
+  run_cmd mv "$svc" "$bak"
+}
+
+_write_filemanager1_service() {
+  local exec_cmd=$1
+  local dir="$HOME/.local/share/dbus-1/services"
+  local svc="$dir/org.freedesktop.FileManager1.service"
+  local desired
+  desired="$(printf '[D-BUS Service]\nName=org.freedesktop.FileManager1\nExec=%s' "$exec_cmd")"
+  if [[ -f "$svc" && "$(cat "$svc")" == "$desired" ]]; then
+    return 0
+  fi
+  if [[ "$DRY_RUN" == "true" ]]; then
+    log_info "dry-run: write $svc (Exec=$exec_cmd)"
+    return 0
+  fi
+  _backup_filemanager1_service
+  mkdir -p "$dir"
+  printf '%s\n' "$desired" > "$svc"
+}
+
+_write_folio_shim() {
+  local target_bin=$1
+  local shim="$HOME/.local/bin/folio"
+  if [[ "$DRY_RUN" == "true" ]]; then
+    log_info "dry-run: write $shim -> exec $target_bin \"\$@\""
+    return 0
+  fi
+  mkdir -p "$HOME/.local/bin"
+  printf '#!/bin/bash\nexec %s "$@"\n' "$target_bin" > "$shim"
+  chmod +x "$shim"
+}
+
+_remove_folio_shim() {
+  local shim="$HOME/.local/bin/folio"
+  [[ -f "$shim" ]] || return 0
+  run_cmd rm -f "$shim"
+}
+
+_apply_file_manager() {
+  local fm=$1
+  case "$fm" in
+    strata)
+      if ! command -v strata >/dev/null 2>&1; then
+        log_info "Installing strata"
+        run_cmd omarchy pkg add strata
+      fi
+      _write_filemanager1_service "/usr/bin/strata --gapplication-service"
+      run_cmd xdg-mime default io.github.lgse.Strata.desktop inode/directory
+      _write_folio_shim strata
+      ;;
+    nautilus)
+      if ! command -v nautilus >/dev/null 2>&1; then
+        log_info "Installing nautilus"
+        run_cmd omarchy pkg add nautilus
+      fi
+      _write_filemanager1_service "/usr/bin/nautilus --gapplication-service"
+      run_cmd xdg-mime default org.gnome.Nautilus.desktop inode/directory
+      _write_folio_shim nautilus
+      ;;
+    flea)
+      if ! command -v flea >/dev/null 2>&1; then
+        log_info "Installing flea"
+        run_cmd omarchy pkg add flea
+      fi
+      local svc="$HOME/.local/share/dbus-1/services/org.freedesktop.FileManager1.service"
+      if [[ -f "$svc" ]] && ! grep -q "flea" "$svc" 2>/dev/null; then
+        _backup_filemanager1_service
+      fi
+      run_cmd flea --default
+      _write_folio_shim flea
+      ;;
+    folio)
+      if ! pacman -Qi folio >/dev/null 2>&1; then
+        log_info "Installing folio"
+        run_cmd omarchy pkg add folio
+      fi
+      _backup_filemanager1_service
+      run_cmd xdg-mime default folio.desktop inode/directory
+      _remove_folio_shim
+      ;;
+  esac
 }
 
 do_apply() {
@@ -91,11 +212,11 @@ do_apply() {
         ;;
       files)
         log_info "Setting default file manager -> $v"
-        case "$v" in
-          flea)   run_cmd flea --default ;;
-          strata) run_cmd xdg-mime default io.github.lgse.Strata.desktop inode/directory ;;
-          folio)  run_cmd xdg-mime default folio.desktop inode/directory ;;
-        esac
+        _apply_file_manager "$v"
+        ;;
+      dock)
+        log_info "Setting dock visibility -> $v"
+        run_cmd omarchy dock visibility "$v"
         ;;
       theme)
         log_info "Setting theme -> $v"

@@ -46,9 +46,31 @@ check_default() {
   fi
 }
 
+cur_fm_desktop="$(xdg-mime query default inode/directory 2>/dev/null || true)"
+case "${cur_fm_desktop,,}" in
+  *strata*)   cur_fm="strata" ;;
+  *nautilus*) cur_fm="nautilus" ;;
+  *flea*)     cur_fm="flea" ;;
+  *)          cur_fm="folio" ;;
+esac
+
+cur_editor="$(omarchy default editor 2>/dev/null || echo '?')"
+[[ "${cur_editor,,}" == "zeditor" ]] && cur_editor="zed"
+
 check_default "browser"  "$(omarchy default browser 2>/dev/null || echo '?')"  "$(cfg_get '.defaults.browser')"
 check_default "terminal" "$(omarchy default terminal 2>/dev/null || echo '?')" "$(cfg_get '.defaults.terminal')"
-check_default "editor"   "$(omarchy default editor 2>/dev/null || echo '?')"   "$(cfg_get '.defaults.editor')"
+check_default "editor"   "$cur_editor"                                         "$(cfg_get '.defaults.editor')"
+check_default "files"    "$cur_fm"                                             "$(cfg_get '.defaults.files')"
+desired_fm="$(cfg_get '.defaults.files')"
+if [[ -n "$desired_fm" && "${desired_fm,,}" != "folio" ]]; then
+  if [[ -x "$HOME/.local/bin/folio" ]] && grep -q "exec ${desired_fm,,} " "$HOME/.local/bin/folio" 2>/dev/null; then
+    _record "defaults" "ok" "folio shim: ~/.local/bin/folio -> $desired_fm"
+  else
+    _record "defaults" "warn" "folio shim: ~/.local/bin/folio missing (expected -> $desired_fm)"
+    drift=$((drift + 1))
+  fi
+fi
+check_default "dock"     "$(omarchy dock visibility 2>/dev/null || echo '?')"  "$(cfg_get '.defaults.dock')"
 check_default "theme"    "$(omarchy theme current 2>/dev/null || echo '?')"    "$(cfg_get '.defaults.theme')"
 check_default "font"     "$(omarchy font current 2>/dev/null || echo '?')"     "$(cfg_get '.defaults.font')"
 _sep

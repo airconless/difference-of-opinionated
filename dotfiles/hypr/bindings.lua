@@ -20,14 +20,6 @@
 -- hl.unbind("SUPER + SPACE")
 -- o.bind("SUPER + SPACE", "Omarchy menu", "omarchy-menu toggle root")
 
--- SUPER + SHIFT + F: Strata instead of Nautilus (was: File manager via nautilus)
-hl.unbind("SUPER + SHIFT + F")
-o.bind("SUPER + SHIFT + F", "File manager", { launch = "strata" })
-
--- SUPER + ALT + SHIFT + F: Strata in terminal cwd (was: File manager (cwd) via nautilus)
-hl.unbind("SUPER + ALT + SHIFT + F")
-o.bind("SUPER + ALT + SHIFT + F", "File manager (cwd)", "uwsm-app -- sh -c 'strata \"$(omarchy-cmd-terminal-cwd)\"'")
-
 -- Hold CapsLock to dictate (voxtype). Bound by keycode so Hyprland
 -- does not require the Caps Lock modifier to already be on.
 o.bind("code:66", "Start dictation", "voxtype record start")

@@ -35,7 +35,7 @@ Or if you already cloned the repo:
 
 - **Apps** — Install curated Arch, AUR, Omarchy, script, and plugin picks.
 
-- **Defaults & Keybindings** — Set your default terminal, browser, editor, file manager, and keybinding presets.
+- **Defaults & Keybindings** — Set your default terminal, browser, editor, file manager, dock visibility, and keybinding presets.
 
 - **Dotfiles & Hyprland** — Live-preview window/input tweaks, symlink `~/.config/hypr/`, and validate with `hyprctl`.
 

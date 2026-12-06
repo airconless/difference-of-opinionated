@@ -11,8 +11,9 @@ os_name = "chaz"
 [defaults]
 browser = "chromium"
 terminal = "ghostty"
-editor = "nvim"
+editor = "zed"
 files = "strata"
+dock = "first-app"
 
 [keybindings]
 # Popular Omarchy keybinding presets (preselected in Defaults -> Keybindings)
@@ -240,6 +241,14 @@ desc = "fast, keyboard-first file manager for Omarchy"
 method = "repo"
 target = "flea"
 check = "pkg:flea"
+default = false
+
+[[apps.catalog]]
+name = "Nautilus"
+desc = "GNOME Files file manager"
+method = "repo"
+target = "nautilus"
+check = "pkg:nautilus"
 default = false
 
 # --- Storytold / ArtCraft creative & office suite (prebuilt AUR binaries) ---

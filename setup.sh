@@ -40,7 +40,7 @@ Commands:
   sync         Pull latest git changes and launch setup
   clean        Jump directly to the interactive app cleaner
   apps         Install configured Arch, AUR, and curated apps
-  defaults     Apply default browser, terminal, editor, theme, and font
+  defaults     Apply default browser, terminal, editor, files, dock, theme, and font
   dotfiles     Symlink dotfiles/ into ~/.config/ and validate Hyprland
   branding     Apply user & system boot/login branding
 
@@ -155,7 +155,7 @@ _cleanup() {
 }
 
 _plan_needs_sudo() {
-  jq -e '
+  if jq -e '
     (.apps.install | length) > 0
     or (.apps.aur | length) > 0
     or (.apps.curated | length) > 0
@@ -164,7 +164,15 @@ _plan_needs_sudo() {
     or (.branding.limine == true)
     or (.branding.plymouth == true)
     or (.branding.greetd == true)
-  ' "$PLAN_FILE" >/dev/null 2>&1
+  ' "$PLAN_FILE" >/dev/null 2>&1; then
+    return 0
+  fi
+  local fm
+  fm="$(jq -r '.defaults.files // empty' "$PLAN_FILE" 2>/dev/null || true)"
+  if [[ -n "$fm" ]] && ! pacman -Qi "$fm" >/dev/null 2>&1; then
+    return 0
+  fi
+  return 1
 }
 
 _start_sudo_keepalive() {
@@ -212,7 +220,7 @@ source "$REPO_DIR/lib/safeguard.sh"
 MODULES=(
   "10-clean.sh|Clean apps|interactive picker with preselected defaults"
   "15-apps.sh|Install apps|Arch, AUR, and curated Omarchy installers"
-  "20-defaults.sh|Defaults|browser, terminal, editor, theme, font"
+  "20-defaults.sh|Defaults|browser, terminal, editor, files, dock, keybindings"
   "30-dotfiles.sh|Dotfiles|symlink ~/.config overrides & reload Hyprland"
   "40-branding.sh|Branding|about, screensaver, Limine, Plymouth, greetd"
 )

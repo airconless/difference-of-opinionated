@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tabbed interactive Defaults & Keybindings picker (Terminal, Browser, Editor, Files, Keybindings).
+"""Tabbed interactive Defaults & Keybindings picker (Terminal, Browser, Editor, Files, Dock, Keybindings).
 Plan-aware: includes apps queued for installation in $PLAN_FILE (tagged 'will install')
 and excludes apps queued for removal.
 
@@ -17,6 +17,7 @@ import os
 import subprocess
 import sys
 import termios
+import tomllib
 import tty
 from pathlib import Path
 
@@ -82,7 +83,27 @@ def load_json_file(path: str) -> dict:
         return {}
 
 
-def build_tabs(plan: dict, installed: set[str], saved_kb: set[str]) -> list[dict]:
+def load_saved_defaults() -> dict[str, str]:
+    env_cfg = os.environ.get("CONFIG_FILE", "")
+    cfg_path = Path(env_cfg) if env_cfg else Path(__file__).resolve().parent.parent / "rice.toml"
+    try:
+        with cfg_path.open("rb") as f:
+            data = tomllib.load(f)
+        raw = data.get("defaults", {})
+        return {k: str(v) for k, v in raw.items() if v}
+    except Exception:
+        return {}
+
+
+def normalize_editor(val: str) -> str:
+    low = val.strip().lower()
+    if low == "zeditor":
+        return "zed"
+    return low
+
+
+def build_tabs(plan: dict, installed: set[str], saved_kb: set[str], saved_defaults: dict[str, str] | None = None) -> list[dict]:
+    saved_defaults = saved_defaults or {}
     drop_pkgs = set(plan.get("clean", {}).get("pkgs", []))
     add_pkgs = set(plan.get("apps", {}).get("install", [])) | set(plan.get("apps", {}).get("aur", []))
     curated = set(plan.get("apps", {}).get("curated", []))
@@ -108,17 +129,21 @@ def build_tabs(plan: dict, installed: set[str], saved_kb: set[str]) -> list[dict
             opts.append({"value": val, "label": label, "hint": hint})
         return opts
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=5) as pool:
         f_term = pool.submit(run_out, ["omarchy", "default", "terminal"])
         f_browser = pool.submit(run_out, ["omarchy", "default", "browser"])
         f_editor = pool.submit(run_out, ["omarchy", "default", "editor"])
         f_fm = pool.submit(run_out, ["xdg-mime", "query", "default", "inode/directory"])
+        f_dock = pool.submit(run_out, ["omarchy", "dock", "visibility"])
         cur_term = f_term.result() or "ghostty"
         cur_browser = f_browser.result() or "chromium"
-        cur_editor = f_editor.result() or "nvim"
+        cur_editor = normalize_editor(f_editor.result()) or "zed"
         cur_fm_desktop = f_fm.result().lower()
+        cur_dock = f_dock.result() or "first-app"
     if "strata" in cur_fm_desktop:
         cur_fm = "strata"
+    elif "nautilus" in cur_fm_desktop:
+        cur_fm = "nautilus"
     elif "flea" in cur_fm_desktop:
         cur_fm = "flea"
     else:
@@ -142,25 +167,82 @@ def build_tabs(plan: dict, installed: set[str], saved_kb: set[str]) -> list[dict
     ], cur_browser)
 
     editor_opts = make_options([
-        ("nvim", "Neovim", ["neovim"], ""),
         ("zed", "Zed", ["zed"], "editor zed"),
+        ("nvim", "Neovim", ["neovim"], ""),
         ("plain", "Plain", ["plain"], ""),
         ("code", "VS Code", ["visual-studio-code-bin", "code"], "editor vscode"),
         ("helix", "Helix", ["helix"], "editor helix"),
         ("emacs", "Emacs", ["emacs", "omarchy-emacs"], "editor emacs"),
     ], cur_editor)
 
-    fm_opts = make_options([
-        ("folio", "Folio", ["folio"], ""),
-        ("strata", "Strata", ["strata", "strata-bin"], ""),
-        ("flea", "Flea", ["flea"], ""),
-    ], cur_fm)
+    fm_opts = []
+    for val, label, pkgs, desc in [
+        ("strata", "Strata", ["strata", "strata-bin"], "fast, keyboard-first (default)"),
+        ("nautilus", "Nautilus", ["nautilus"], "GNOME Files"),
+        ("flea", "Flea", ["flea"], "built for Omarchy"),
+        ("folio", "Folio", ["folio"], "Omarchy stock file manager"),
+    ]:
+        st = status_for(pkgs)
+        tags = []
+        if val.lower() == cur_fm.lower():
+            tags.append("current")
+        if st == "planned" or (st is None and val.lower() != cur_fm.lower()):
+            tags.append("will install")
+        tag_str = " · ".join(tags)
+        hint = f"{tag_str} · {desc}" if tag_str else desc
+        fm_opts.append({"value": val, "label": label, "hint": hint})
+
+    dock_opts = []
+    for val, label, desc in [
+        ("first-app", "Hidden on app", "visible on empty workspace, hides when an app opens"),
+        ("always", "Always visible", "keep the dock visible at all times"),
+        ("hidden", "Always hidden", "auto-hide until pointer reaches its edge"),
+        ("off", "Off", "turn the dock off"),
+    ]:
+        hint = f"current · {desc}" if val.lower() == cur_dock.lower() else desc
+        dock_opts.append({"value": val, "label": label, "hint": hint})
 
     tabs = [
-        {"key": "terminal", "name": "Terminal", "mode": "single", "current": cur_term, "options": term_opts},
-        {"key": "browser", "name": "Browser", "mode": "single", "current": cur_browser, "options": browser_opts},
-        {"key": "editor", "name": "Editor", "mode": "single", "current": cur_editor, "options": editor_opts},
-        {"key": "files", "name": "Files", "mode": "single", "current": cur_fm, "options": fm_opts},
+        {
+            "key": "terminal",
+            "name": "Terminal",
+            "mode": "single",
+            "current": cur_term,
+            "default": saved_defaults.get("terminal", "ghostty"),
+            "options": term_opts,
+        },
+        {
+            "key": "browser",
+            "name": "Browser",
+            "mode": "single",
+            "current": cur_browser,
+            "default": saved_defaults.get("browser", "chromium"),
+            "options": browser_opts,
+        },
+        {
+            "key": "editor",
+            "name": "Editor",
+            "mode": "single",
+            "current": cur_editor,
+            "default": normalize_editor(saved_defaults.get("editor", "zed")) or "zed",
+            "options": editor_opts,
+        },
+        {
+            "key": "files",
+            "name": "Files",
+            "mode": "single",
+            "current": cur_fm,
+            "default": saved_defaults.get("files", "strata"),
+            "options": fm_opts,
+        },
+        {
+            "key": "dock",
+            "name": "Dock",
+            "mode": "single",
+            "current": cur_dock,
+            "default": saved_defaults.get("dock", "first-app"),
+            "options": dock_opts,
+        },
         {
             "key": "keybindings",
             "name": "Keybindings",
@@ -179,7 +261,8 @@ def main() -> int:
 
     installed = get_installed_pkgs()
     plan = load_json_file(plan_path) if plan_path else {}
-    tabs = build_tabs(plan, installed, saved_kb)
+    saved_defaults = load_saved_defaults()
+    tabs = build_tabs(plan, installed, saved_kb, saved_defaults)
     if not tabs:
         sys.stdout.write(json.dumps({"defaults": {}, "keybindings": []}) + "\n")
         return 0
@@ -192,11 +275,19 @@ def main() -> int:
             cursors.append(0)
             multi_selected[idx] = [opt["value"] in tab["current"] for opt in tab["options"]]
         else:
-            c = 0
-            for i, opt in enumerate(tab["options"]):
-                if opt["value"].lower() == tab["current"].lower():
-                    c = i
-                    break
+            desired = tab.get("default", "")
+            c = None
+            if desired:
+                for i, opt in enumerate(tab["options"]):
+                    if opt["value"].lower() == desired.lower():
+                        c = i
+                        break
+            if c is None:
+                c = 0
+                for i, opt in enumerate(tab["options"]):
+                    if opt["value"].lower() == tab["current"].lower():
+                        c = i
+                        break
             cursors.append(c)
             chosen_idx[idx] = c
 
@@ -270,7 +361,7 @@ def main() -> int:
                     lbl_col = f"{BOLD}{TEXT}" if is_cur else (ACCENT if is_sel else SUB)
                     hint_str = ""
                     if opt["hint"]:
-                        hcol = ACCENT if opt["hint"] == "will install" else (TEXT if is_cur else RAIL)
+                        hcol = ACCENT if "will install" in opt["hint"] else (TEXT if is_cur else RAIL)
                         hint_str = f"  {hcol}{opt['hint']}{RESET}"
                 row_line = clip_ansi(
                     f"{RAIL}│{RESET}  {pointer}{box} {lbl_col}{opt['label']}{RESET}{hint_str}",
