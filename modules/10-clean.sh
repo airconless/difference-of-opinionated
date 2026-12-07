@@ -151,14 +151,16 @@ do_plan() {
     [[ -n "$p" ]] && installed_pkgs[$p]=1
   done < "$INSTALLED_PKGS_FILE"
 
-  local options=() preselected=() already_removed=() label desc
+  local preselected_opts=() other_opts=() preselected=() already_removed=() label desc
   for pkg in "${candidate_pkgs[@]}"; do
     if [[ -n "${installed_pkgs[$pkg]:-}" ]]; then
       label="[pkg]    $pkg"
       desc="$(pkg_description "$pkg")"
-      options+=("${label}${desc:+::$desc}")
       if in_list "$pkg" "${preselect_pkgs[@]}"; then
+        preselected_opts+=("${label}${desc:+::$desc}")
         preselected+=("$label")
+      else
+        other_opts+=("${label}${desc:+::$desc}")
       fi
     else
       desc="$(pkg_description "$pkg")"
@@ -170,7 +172,7 @@ do_plan() {
     if [[ -n "${installed_pkgs[$pkg]:-}" ]]; then
       label="[pkg]    $pkg"
       desc="$(pkg_description "$pkg")"
-      options+=("${label}${desc:+::$desc}")
+      other_opts+=("${label}${desc:+::$desc}")
     fi
   done
 
@@ -181,26 +183,31 @@ do_plan() {
       if grep -qE "Exec=omarchy-launch-webapp|Exec=omarchy-webapp-handler" "$file" 2>/dev/null; then
         label="[webapp] $name"
         desc="$(desktop_description "$file" "web app")"
-        options+=("${label}::${desc}")
         if in_list "$name" "${preselect_webapps[@]}"; then
+          preselected_opts+=("${label}::${desc}")
           preselected+=("$label")
+        else
+          other_opts+=("${label}::${desc}")
         fi
       elif grep -q "Exec=xdg-terminal-exec --app-id=TUI\." "$file" 2>/dev/null; then
         label="[tui]    $name"
         desc="$(desktop_description "$file" "terminal app")"
-        options+=("${label}::${desc}")
         if in_list "$name" "${preselect_tuis[@]}"; then
+          preselected_opts+=("${label}::${desc}")
           preselected+=("$label")
+        else
+          other_opts+=("${label}::${desc}")
         fi
       elif in_list "$name" "${preselect_launchers[@]}"; then
         label="[app]    $name"
         desc="$(desktop_description "$file" "app launcher")"
-        options+=("${label}::${desc}")
+        preselected_opts+=("${label}::${desc}")
         preselected+=("$label")
       fi
     done < <(find "$APP_DIR" -maxdepth 1 -name "*.desktop" -print0 2>/dev/null | sort -z)
   fi
 
+  local options=("${preselected_opts[@]}" "${other_opts[@]}")
   local installed_count=${#options[@]}
   if (( installed_count == 0 )); then
     log_ok "No removable preinstalls, web apps, or TUIs found"

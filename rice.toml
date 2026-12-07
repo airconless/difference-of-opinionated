@@ -100,14 +100,6 @@ check = "desktop:com.t3tools.T3Code.desktop"
 default = true
 
 [[apps.catalog]]
-name = "Rex"
-desc = "terminal multiplexer & server by Superlogical"
-method = "script"
-target = "curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh"
-check = "cmd:rex"
-default = false
-
-[[apps.catalog]]
 name = "Zed"
 desc = "high-performance code editor (synced with Omarchy theme)"
 method = "curated"
