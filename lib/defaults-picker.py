@@ -411,6 +411,7 @@ def main() -> int:
         tty_out.flush()
 
     cancelled = False
+    interrupted = False
     try:
         tty_out.write(f"{ACCENT}◇  {RESET}{BOLD}{TEXT}Choose default apps & keybindings{RESET}\n")
         tty_out.write("\033[?25l")
@@ -440,7 +441,11 @@ def main() -> int:
                     tab_idx += 1
                 else:
                     break
-            elif key in ("ESC", "q", "CTRL_C"):
+            elif key == "CTRL_C":
+                cancelled = True
+                interrupted = True
+                break
+            elif key in ("ESC", "q"):
                 cancelled = True
                 break
             render()
@@ -466,7 +471,9 @@ def main() -> int:
                     if val.lower() != tab["current"].lower() or tab.get("needs_sync"):
                         defaults_changes[tab["key"]] = val
 
-        if cancelled:
+        if interrupted:
+            tty_out.write(f"{RAIL}│{RESET}  {SUB}cancelled{RESET}\n")
+        elif cancelled:
             tty_out.write(f"{RAIL}│{RESET}  {SUB}kept current defaults{RESET}\n")
         elif defaults_changes or kb_chosen:
             for k, v in defaults_changes.items():
@@ -481,6 +488,8 @@ def main() -> int:
         tty_in.close()
         tty_out.close()
 
+    if interrupted:
+        return 130
     if not cancelled:
         sys.stdout.write(json.dumps({"defaults": defaults_changes, "keybindings": kb_chosen}) + "\n")
     return 0

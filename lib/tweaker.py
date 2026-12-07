@@ -277,6 +277,7 @@ def main() -> int:
         tty_out.flush()
 
     cancelled = False
+    interrupted = False
     try:
         hdr = clip_ansi(
             f"{ACCENT}◇  {RESET}{BOLD}{TEXT}Hyprland & Input{RESET}  {SUB}live preview, press Super+Enter to see with multiple windows{RESET}",
@@ -330,7 +331,11 @@ def main() -> int:
                     row_idx = 0
                 else:
                     break
-            elif key in ("ESC", "q", "CTRL_C"):
+            elif key == "CTRL_C":
+                cancelled = True
+                interrupted = True
+                break
+            elif key in ("ESC", "q"):
                 cancelled = True
                 break
             render()
@@ -353,6 +358,8 @@ def main() -> int:
         tty_in.close()
         tty_out.close()
 
+    if interrupted:
+        return 130
     if not cancelled:
         changes = {k: v for k, v in current.items() if v != initial[k]}
         sys.stdout.write(json.dumps(changes) + "\n")

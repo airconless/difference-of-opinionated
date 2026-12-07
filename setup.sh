@@ -296,16 +296,18 @@ case "$SUBCMD" in
         yolo_hint="re-apply your saved configuration"
       fi
 
+      mode_rc=0
       mode="$(
         ui_select "How would you like to set up?" \
           "Guided setup (recommended)" \
           "Guided setup (recommended)" \
           "YOLO mode::${yolo_hint}" \
           "Dry run::do a dry run to see how the tool works, makes 0 changes to your system"
-      )"
+      )" || mode_rc=$?
 
-      if [[ -z "$mode" ]]; then
+      if (( mode_rc == 130 )) || [[ -z "$mode" ]]; then
         ui_outro "Cancelled."
+        (( mode_rc == 130 )) && exit 130
         exit 0
       fi
 
@@ -342,7 +344,18 @@ for mod in "${SELECTED[@]}"; do
     log_warn "Skipping non-executable module: $mod"
     continue
   fi
-  "$script" --plan
+  mod_rc=0
+  "$script" --plan || mod_rc=$?
+  if (( mod_rc == 130 )); then
+    if _revert_hypr_preview; then
+      log_ok "Reverted live Hyprland preview back to your saved config"
+      _rail
+    fi
+    ui_outro "Cancelled."
+    exit 130
+  elif (( mod_rc != 0 )); then
+    exit "$mod_rc"
+  fi
   _rail
 done
 

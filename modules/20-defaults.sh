@@ -18,8 +18,9 @@ do_plan() {
 
   # Interactive tabbed picker in Guided / Dry-run TTY mode
   if [[ "${AUTO_PLAN:-false}" != "true" && -t 0 ]]; then
-    local result_json
-    result_json="$(python3 "$REPO_DIR/lib/defaults-picker.py" "$PLAN_FILE" "$saved_kb_csv" || true)"
+    local result_json="" picker_rc=0
+    result_json="$(python3 "$REPO_DIR/lib/defaults-picker.py" "$PLAN_FILE" "$saved_kb_csv")" || picker_rc=$?
+    (( picker_rc == 130 )) && exit 130
     if [[ -n "$result_json" ]]; then
       local def_json kb_json def_n kb_n
       def_json="$(jq -c '.defaults // {}' <<< "$result_json")"

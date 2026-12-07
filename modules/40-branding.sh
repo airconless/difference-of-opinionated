@@ -45,8 +45,9 @@ do_plan() {
     local enabled_csv=""
     (( ${#enabled[@]} > 0 )) && enabled_csv="$(IFS=,; echo "${enabled[*]}")"
 
-    local res_json
-    res_json="$(python3 "$REPO_DIR/lib/branding-picker.py" "$brand_name" "$art_file" "$(_theme_accent)" "$style" "$palette" "$enabled_csv" "$font_name" || true)"
+    local res_json="" picker_rc=0
+    res_json="$(python3 "$REPO_DIR/lib/branding-picker.py" "$brand_name" "$art_file" "$(_theme_accent)" "$style" "$palette" "$enabled_csv" "$font_name")" || picker_rc=$?
+    (( picker_rc == 130 )) && exit 130
     if [[ -n "$res_json" ]]; then
       plan_jq --argjson b "$res_json" '.branding = (.branding + $b)'
       log_info "Queued branding studio settings"

@@ -398,6 +398,7 @@ def main() -> int:
         tty_out.flush()
 
     cancelled = False
+    interrupted = False
     try:
         # Move focus cleanly to the top of the terminal so the live preview has full room
         tty_out.write("\033[2J\033[H\n")
@@ -421,7 +422,11 @@ def main() -> int:
                     row_idx = 0
                 else:
                     break
-            elif key in ("ESC", "CTRL_C"):
+            elif key == "CTRL_C":
+                cancelled = True
+                interrupted = True
+                break
+            elif key == "ESC":
                 cancelled = True
                 break
             elif tab_idx == 0:
@@ -471,7 +476,9 @@ def main() -> int:
         for _ in range(total_lines):
             tty_out.write("\r\033[2K\n")
         tty_out.write(f"\033[{total_lines}A")
-        if cancelled:
+        if interrupted:
+            tty_out.write(f"{RAIL}│{RESET}  {SUB}cancelled{RESET}\n")
+        elif cancelled:
             tty_out.write(f"{RAIL}│{RESET}  {SUB}skipped branding changes{RESET}\n")
         else:
             chosen_targets = [TARGETS[i][0] for i, s in enumerate(target_sel) if s]
@@ -486,6 +493,8 @@ def main() -> int:
         tty_in.close()
         tty_out.close()
 
+    if interrupted:
+        return 130
     if not cancelled:
         art = render_font(text_val, fonts[font_idx][0], existing_art)
         result = {

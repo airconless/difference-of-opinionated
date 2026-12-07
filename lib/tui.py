@@ -206,6 +206,7 @@ def cmd_confirm(args: list[str]) -> int:
     fd = tty_in.fileno()
     old_attrs = termios.tcgetattr(fd)
     cancelled = False
+    interrupted = False
 
     def render(first: bool = False) -> None:
         if not first:
@@ -240,7 +241,12 @@ def cmd_confirm(args: list[str]) -> int:
                 break
             elif key == "ENTER":
                 break
-            elif key in ("ESC", "q", "CTRL_C"):
+            elif key == "CTRL_C":
+                cancelled = True
+                interrupted = True
+                choice = False
+                break
+            elif key in ("ESC", "q"):
                 cancelled = True
                 choice = False
                 break
@@ -259,6 +265,8 @@ def cmd_confirm(args: list[str]) -> int:
         tty_in.close()
         tty_out.close()
 
+    if interrupted:
+        return 130
     return 0 if (choice and not cancelled) else 1
 
 

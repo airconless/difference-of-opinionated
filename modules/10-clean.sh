@@ -223,9 +223,13 @@ do_plan() {
     if (( ${#preselected[@]} > 0 )); then
       selected_csv="$(IFS=,; echo "${preselected[*]}")"
     fi
-    mapfile -t chosen < <(
-      ui_choose "Select apps to REMOVE" "$selected_csv" "${options[@]}"
-    )
+    local picker_out="" picker_rc=0
+    picker_out="$(ui_choose "Select apps to REMOVE" "$selected_csv" "${options[@]}")" || picker_rc=$?
+    (( picker_rc == 130 )) && exit 130
+    chosen=()
+    if [[ -n "$picker_out" ]]; then
+      mapfile -t chosen <<< "$picker_out"
+    fi
   fi
 
   if (( ${#chosen[@]} == 0 )); then

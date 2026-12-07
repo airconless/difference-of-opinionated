@@ -12,8 +12,9 @@ do_plan() {
 
   # 1. Interactive Omaland-style live tweaker (unless YOLO/non-TTY)
   if [[ "${AUTO_PLAN:-false}" != "true" && -t 0 ]]; then
-    local tweaks_json
-    tweaks_json="$(python3 "$REPO_DIR/lib/tweaker.py" || true)"
+    local tweaks_json="" picker_rc=0
+    tweaks_json="$(python3 "$REPO_DIR/lib/tweaker.py")" || picker_rc=$?
+    (( picker_rc == 130 )) && exit 130
     if [[ -n "$tweaks_json" && "$tweaks_json" != "{}" ]]; then
       plan_jq --argjson t "$tweaks_json" '.dotfiles_tweaks = $t'
       local n

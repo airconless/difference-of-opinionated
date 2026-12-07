@@ -144,6 +144,7 @@ def main() -> int:
         tty_out.flush()
 
     cancelled = False
+    interrupted = False
     try:
         tty_out.write(f"{ACCENT}◇  {RESET}{BOLD}{TEXT}{header}{RESET}\n")
         tty_out.write("\033[?25l")  # hide cursor
@@ -178,7 +179,11 @@ def main() -> int:
                         continue
                     selected = [i == cursor for i in range(len(options))]
                 break
-            elif key in ("ESC", "q", "CTRL_C"):
+            elif key == "CTRL_C":
+                cancelled = True
+                interrupted = True
+                break
+            elif key in ("ESC", "q"):
                 cancelled = True
                 break
             render()
@@ -189,7 +194,9 @@ def main() -> int:
         for _ in range(total_lines):
             tty_out.write("\r\033[2K\n")
         tty_out.write(f"\033[{total_lines}A")
-        if cancelled:
+        if interrupted:
+            tty_out.write(f"{RAIL}│{RESET}  {SUB}cancelled{RESET}\n")
+        elif cancelled:
             tty_out.write(f"{RAIL}│{RESET}  {SUB}skipped{RESET}\n")
         else:
             picked = [opt for opt, sel in zip(options, selected) if sel]
@@ -205,6 +212,8 @@ def main() -> int:
         tty_in.close()
         tty_out.close()
 
+    if interrupted:
+        return 130
     if not cancelled:
         for opt, sel in zip(options, selected):
             if sel:
