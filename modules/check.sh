@@ -62,13 +62,52 @@ check_default "terminal" "$(omarchy default terminal 2>/dev/null || echo '?')" "
 check_default "editor"   "$cur_editor"                                         "$(cfg_get '.defaults.editor')"
 check_default "files"    "$cur_fm"                                             "$(cfg_get '.defaults.files')"
 desired_fm="$(cfg_get '.defaults.files')"
-if [[ -n "$desired_fm" && "${desired_fm,,}" != "folio" ]]; then
-  if [[ -x "$HOME/.local/bin/folio" ]] && grep -q "exec ${desired_fm,,} " "$HOME/.local/bin/folio" 2>/dev/null; then
-    _record "defaults" "ok" "folio shim: ~/.local/bin/folio -> $desired_fm"
-  else
-    _record "defaults" "warn" "folio shim: ~/.local/bin/folio missing (expected -> $desired_fm)"
-    drift=$((drift + 1))
+if [[ -n "$desired_fm" ]]; then
+  portal_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal/hyprland-portals.conf"
+  cur_portal=""
+  [[ -f "$portal_cfg" ]] && cur_portal="$(grep -m1 '^org\.freedesktop\.impl\.portal\.FileChooser=' "$portal_cfg" 2>/dev/null | cut -d= -f2- || true)"
+  if [[ "${desired_fm,,}" != "folio" ]]; then
+    if [[ -x "$HOME/.local/bin/folio" ]] && grep -q "exec ${desired_fm,,} " "$HOME/.local/bin/folio" 2>/dev/null; then
+      _record "defaults" "ok" "folio shim: ~/.local/bin/folio -> $desired_fm"
+    else
+      _record "defaults" "warn" "folio shim: ~/.local/bin/folio missing (expected -> $desired_fm)"
+      drift=$((drift + 1))
+    fi
   fi
+  case "${desired_fm,,}" in
+    strata)
+      if [[ -f "$HOME/.local/share/xdg-desktop-portal/portals/strata.portal" && "$cur_portal" == strata* ]]; then
+        _record "defaults" "ok" "file chooser portal: strata"
+      else
+        _record "defaults" "warn" "file chooser portal: ${cur_portal:-unset} (expected strata)"
+        drift=$((drift + 1))
+      fi
+      ;;
+    flea)
+      if [[ "$cur_portal" == flea* ]]; then
+        _record "defaults" "ok" "file chooser portal: flea"
+      else
+        _record "defaults" "warn" "file chooser portal: ${cur_portal:-unset} (expected flea)"
+        drift=$((drift + 1))
+      fi
+      ;;
+    nautilus)
+      if [[ "$cur_portal" == "gtk" ]]; then
+        _record "defaults" "ok" "file chooser portal: gtk (Nautilus)"
+      else
+        _record "defaults" "warn" "file chooser portal: ${cur_portal:-unset} (expected gtk)"
+        drift=$((drift + 1))
+      fi
+      ;;
+    folio)
+      if [[ "$cur_portal" == folio* ]]; then
+        _record "defaults" "ok" "file chooser portal: folio"
+      else
+        _record "defaults" "warn" "file chooser portal: ${cur_portal:-unset} (expected folio;gtk)"
+        drift=$((drift + 1))
+      fi
+      ;;
+  esac
 fi
 check_default "dock"     "$(omarchy dock visibility 2>/dev/null || echo '?')"  "$(cfg_get '.defaults.dock')"
 check_default "theme"    "$(omarchy theme current 2>/dev/null || echo '?')"    "$(cfg_get '.defaults.theme')"

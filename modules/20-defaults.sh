@@ -72,22 +72,46 @@ do_plan() {
   desired_fm="$(cfg_get '.defaults.files')"
   if [[ -n "$desired_fm" ]]; then
     local fm_shim="$HOME/.local/bin/folio"
+    local strata_portal="$HOME/.local/share/xdg-desktop-portal/portals/strata.portal"
+    local portal_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal/hyprland-portals.conf"
+    local cur_portal=""
+    [[ -f "$portal_cfg" ]] && cur_portal="$(grep -m1 '^org\.freedesktop\.impl\.portal\.FileChooser=' "$portal_cfg" 2>/dev/null | cut -d= -f2- || true)"
     local fm_synced="true"
     if [[ "${cur_fm,,}" != "${desired_fm,,}" ]]; then
       fm_synced="false"
-    elif [[ "${desired_fm,,}" != "folio" ]]; then
-      if [[ ! -x "$fm_shim" ]] || ! grep -q "exec ${desired_fm,,} " "$fm_shim" 2>/dev/null; then
-        fm_synced="false"
-      fi
-    elif [[ -f "$fm_shim" ]]; then
-      fm_synced="false"
+    else
+      case "${desired_fm,,}" in
+        strata)
+          if [[ ! -x "$fm_shim" ]] || ! grep -q "exec strata " "$fm_shim" 2>/dev/null ||
+             [[ ! -f "$strata_portal" ]] || [[ "$cur_portal" != strata* ]]; then
+            fm_synced="false"
+          fi
+          ;;
+        flea)
+          if [[ ! -x "$fm_shim" ]] || ! grep -q "exec flea " "$fm_shim" 2>/dev/null ||
+             [[ -f "$strata_portal" ]] || [[ "$cur_portal" != flea* ]]; then
+            fm_synced="false"
+          fi
+          ;;
+        nautilus)
+          if [[ ! -x "$fm_shim" ]] || ! grep -q "exec nautilus " "$fm_shim" 2>/dev/null ||
+             [[ -f "$strata_portal" ]] || [[ "$cur_portal" != "gtk" ]]; then
+            fm_synced="false"
+          fi
+          ;;
+        folio)
+          if [[ -f "$fm_shim" ]] || [[ -f "$strata_portal" ]] || [[ "$cur_portal" != folio* ]]; then
+            fm_synced="false"
+          fi
+          ;;
+      esac
     fi
     if [[ "$fm_synced" == "true" ]]; then
       log_ok "files already '$cur_fm'"
     else
       plan_jq --arg v "$desired_fm" '.defaults.files = $v'
       if [[ "${cur_fm,,}" == "${desired_fm,,}" ]]; then
-        log_info "Queued files: $desired_fm (update folio shim / D-Bus service)"
+        log_info "Queued files: $desired_fm (update folio shim / portal / D-Bus service)"
       else
         log_info "Queued files: $cur_fm -> $desired_fm"
       fi
@@ -150,10 +174,58 @@ _remove_folio_shim() {
   run_cmd rm -f "$shim"
 }
 
+_set_filechooser_portal() {
+  local want=$1
+  local portal_dir="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal"
+  local portal_cfg="$portal_dir/hyprland-portals.conf"
+  local cur=""
+  if [[ -f "$portal_cfg" ]]; then
+    cur="$(grep -m1 '^org\.freedesktop\.impl\.portal\.FileChooser=' "$portal_cfg" 2>/dev/null | cut -d= -f2- || true)"
+  fi
+  if [[ "$cur" == "$want" ]]; then
+    return 0
+  fi
+  if [[ "$DRY_RUN" == "true" ]]; then
+    log_info "dry-run: set org.freedesktop.impl.portal.FileChooser=$want in $portal_cfg"
+    return 0
+  fi
+  mkdir -p "$portal_dir"
+  if [[ ! -f "$portal_cfg" ]]; then
+    printf '[preferred]\norg.freedesktop.impl.portal.FileChooser=%s\ndefault=hyprland;gtk\norg.freedesktop.impl.portal.Secret=gnome-keyring\n' "$want" > "$portal_cfg"
+  elif grep -q '^org\.freedesktop\.impl\.portal\.FileChooser=' "$portal_cfg"; then
+    sed --follow-symlinks -i "s|^org\.freedesktop\.impl\.portal\.FileChooser=.*|org.freedesktop.impl.portal.FileChooser=$want|" "$portal_cfg"
+  elif grep -q '^\[preferred\]$' "$portal_cfg"; then
+    sed --follow-symlinks -i "/^\[preferred\]$/a org.freedesktop.impl.portal.FileChooser=$want" "$portal_cfg"
+  else
+    printf '\n[preferred]\norg.freedesktop.impl.portal.FileChooser=%s\n' "$want" >> "$portal_cfg"
+  fi
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl --user restart xdg-desktop-portal 2>/dev/null || true
+  fi
+}
+
+_uninstall_strata_portal() {
+  local strata_portal="$HOME/.local/share/xdg-desktop-portal/portals/strata.portal"
+  if [[ -f "$strata_portal" ]] && command -v strata >/dev/null 2>&1; then
+    run_cmd strata --uninstall-portal
+  fi
+}
+
+_uninstall_flea_default() {
+  if command -v flea >/dev/null 2>&1; then
+    local portal_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal/hyprland-portals.conf"
+    if [[ -f "$HOME/.local/share/xdg-desktop-portal/portals/flea.portal" ]] ||
+       grep -q '^org\.freedesktop\.impl\.portal\.FileChooser=.*flea' "$portal_cfg" 2>/dev/null; then
+      run_cmd flea --default off
+    fi
+  fi
+}
+
 _apply_file_manager() {
   local fm=$1
   case "$fm" in
     strata)
+      _uninstall_flea_default
       if ! command -v strata >/dev/null 2>&1; then
         log_info "Installing strata"
         run_cmd omarchy pkg add strata
@@ -161,8 +233,11 @@ _apply_file_manager() {
       _write_filemanager1_service "/usr/bin/strata --gapplication-service"
       run_cmd xdg-mime default io.github.lgse.Strata.desktop inode/directory
       _write_folio_shim strata
+      run_cmd strata --install-portal
       ;;
     nautilus)
+      _uninstall_strata_portal
+      _uninstall_flea_default
       if ! command -v nautilus >/dev/null 2>&1; then
         log_info "Installing nautilus"
         run_cmd omarchy pkg add nautilus
@@ -170,8 +245,10 @@ _apply_file_manager() {
       _write_filemanager1_service "/usr/bin/nautilus --gapplication-service"
       run_cmd xdg-mime default org.gnome.Nautilus.desktop inode/directory
       _write_folio_shim nautilus
+      _set_filechooser_portal "gtk"
       ;;
     flea)
+      _uninstall_strata_portal
       if ! command -v flea >/dev/null 2>&1; then
         log_info "Installing flea"
         run_cmd omarchy pkg add flea
@@ -184,6 +261,8 @@ _apply_file_manager() {
       _write_folio_shim flea
       ;;
     folio)
+      _uninstall_strata_portal
+      _uninstall_flea_default
       if ! pacman -Qi folio >/dev/null 2>&1; then
         log_info "Installing folio"
         run_cmd omarchy pkg add folio
@@ -191,6 +270,7 @@ _apply_file_manager() {
       _backup_filemanager1_service
       run_cmd xdg-mime default folio.desktop inode/directory
       _remove_folio_shim
+      _set_filechooser_portal "folio;gtk"
       ;;
   esac
 }

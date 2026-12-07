@@ -102,6 +102,36 @@ def normalize_editor(val: str) -> str:
     return low
 
 
+def file_manager_synced(fm: str) -> bool:
+    """Return True if the folio shim and FileChooser portal already match `fm`."""
+    home = Path.home()
+    shim = home / ".local/bin/folio"
+    strata_portal = home / ".local/share/xdg-desktop-portal/portals/strata.portal"
+    portal_cfg = Path(os.environ.get("XDG_CONFIG_HOME", home / ".config")) / "xdg-desktop-portal/hyprland-portals.conf"
+    cur_portal = ""
+    try:
+        for line in portal_cfg.read_text(encoding="utf-8").splitlines():
+            if line.startswith("org.freedesktop.impl.portal.FileChooser="):
+                cur_portal = line.split("=", 1)[1].strip()
+                break
+    except Exception:
+        pass
+    shim_text = ""
+    try:
+        if shim.is_file() and os.access(shim, os.X_OK):
+            shim_text = shim.read_text(encoding="utf-8")
+    except Exception:
+        pass
+    fm = fm.lower()
+    if fm == "strata":
+        return f"exec strata " in shim_text and strata_portal.is_file() and cur_portal.startswith("strata")
+    if fm == "flea":
+        return f"exec flea " in shim_text and not strata_portal.is_file() and cur_portal.startswith("flea")
+    if fm == "nautilus":
+        return f"exec nautilus " in shim_text and not strata_portal.is_file() and cur_portal == "gtk"
+    return not shim.exists() and not strata_portal.is_file() and cur_portal.startswith("folio")
+
+
 def build_tabs(plan: dict, installed: set[str], saved_kb: set[str], saved_defaults: dict[str, str] | None = None) -> list[dict]:
     saved_defaults = saved_defaults or {}
     drop_pkgs = set(plan.get("clean", {}).get("pkgs", []))
@@ -233,6 +263,7 @@ def build_tabs(plan: dict, installed: set[str], saved_kb: set[str], saved_defaul
             "mode": "single",
             "current": cur_fm,
             "default": saved_defaults.get("files", "strata"),
+            "needs_sync": not file_manager_synced(cur_fm),
             "options": fm_opts,
         },
         {
@@ -332,7 +363,7 @@ def main() -> int:
                 changed = len(picked) > 0
             else:
                 chosen_val = t["options"][chosen_idx[idx]]["value"]
-                changed = chosen_val.lower() != t["current"].lower()
+                changed = chosen_val.lower() != t["current"].lower() or bool(t.get("needs_sync"))
             star = "*" if changed else ""
             if idx == tab_idx:
                 tab_strs.append(f"{BG_TAB}{BOLD} {t['name']}{star} {RESET}")
@@ -432,7 +463,7 @@ def main() -> int:
                     ]
                 else:
                     val = tab["options"][chosen_idx[idx]]["value"]
-                    if val.lower() != tab["current"].lower():
+                    if val.lower() != tab["current"].lower() or tab.get("needs_sync"):
                         defaults_changes[tab["key"]] = val
 
         if cancelled:
