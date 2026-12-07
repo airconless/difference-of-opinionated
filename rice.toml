@@ -169,7 +169,7 @@ desc = "Discord desktop client"
 method = "repo"
 target = "discord"
 check = "pkg:discord"
-default = true
+default = false
 
 [[apps.catalog]]
 name = "OBS Studio"
@@ -193,7 +193,7 @@ desc = "parametric 3D CAD modeler"
 method = "repo"
 target = "freecad"
 check = "pkg:freecad"
-default = true
+default = false
 
 [[apps.catalog]]
 name = "OrcaSlicer"
@@ -209,7 +209,7 @@ desc = "Android screen mirroring over USB/Wi-Fi"
 method = "repo"
 target = "scrcpy"
 check = "pkg:scrcpy"
-default = true
+default = false
 
 [[apps.catalog]]
 name = "rclone"

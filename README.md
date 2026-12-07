@@ -8,7 +8,7 @@ Omarchy setup CLI to debloat and opinionate it to your own.
 
 ## Preview
 
-![Interactive CLI example](assets/cli-example.png)
+![Main menu](assets/01-menu.png)
 
 ## Quick start
 
@@ -31,14 +31,29 @@ Or if you already cloned the repo:
 
 ## How it works
 
-- **Clean** — Pick preinstalled packages, web apps, TUIs, and launchers to remove.
+### 1. Clean
+Pick preinstalled packages, web apps, TUIs, and launchers to remove.
 
-- **Apps** — Install curated Arch, AUR, Omarchy, script, and plugin picks.
+![Clean preinstalls](assets/02-clean.png)
 
-- **Defaults & Keybindings** — Set your default terminal, browser, editor, file manager, dock visibility, and keybinding presets.
+### 2. Apps
+Install curated Arch, AUR, Omarchy, and plugin picks.
 
-- **Dotfiles & Hyprland** — Live-preview window/input tweaks, symlink `~/.config/hypr/`, and validate with `hyprctl`.
+![Install apps](assets/03-apps.png)
 
-- **Branding** — Customize your ASCII wordmark, colors, and apply to screensaver, About, Limine, Plymouth, and greetd.
+### 3. Defaults & Keybindings
+Set your default terminal, browser, editor, file manager, dock visibility, and keybinding presets.
 
-all your choises are saved in a `rice.toml` for future YOLO runs.
+![Defaults & Keybindings](assets/04-defaults.png)
+
+### 4. Dotfiles & Hyprland
+Live-preview window/input tweaks, symlink `~/.config/hypr/`, and validate with `hyprctl`.
+
+![Dotfiles & Hyprland](assets/05-dotfiles.png)
+
+### 5. Branding
+Customize your ASCII wordmark, colors, and apply to screensaver, About, Limine, Plymouth, and greetd.
+
+![Branding studio](assets/06-branding.png)
+
+All your choices are saved in `rice.toml` for future YOLO runs.
