@@ -194,6 +194,7 @@ def build_tabs(plan: dict, installed: set[str], saved_kb: set[str], saved_defaul
         ("firefox", "Firefox", ["firefox"], "browser firefox"),
         ("zen", "Zen Browser", ["zen-browser-bin"], "browser zen"),
         ("edge", "Microsoft Edge", ["microsoft-edge-stable-bin"], "browser edge"),
+        ("ladybird", "Ladybird", ["ladybird-bin", "ladybird"], "browser ladybird"),
     ], cur_browser)
 
     editor_opts = make_options([

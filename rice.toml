@@ -116,6 +116,14 @@ check = "pkg:brave-bin"
 default = true
 
 [[apps.catalog]]
+name = "Ladybird"
+desc = "truly independent web browser (alpha)"
+method = "curated"
+target = "browser ladybird"
+check = "pkg:ladybird-bin"
+default = true
+
+[[apps.catalog]]
 name = "Pi Coding Agent"
 desc = "Pi terminal coding agent"
 method = "curated"
